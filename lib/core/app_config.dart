@@ -8,11 +8,12 @@ class AppConfig {
     defaultValue: false,
   );
   static const _configuredBaseUrl = String.fromEnvironment('BCALL_BASE_URL');
+  static const _productionBaseUrl = 'https://bcaller-backend.onrender.com';
 
   static String get baseUrl {
     final configured = _configuredBaseUrl.trim();
     if (configured.isNotEmpty) return configured;
-    if (kReleaseMode) return '';
+    if (kReleaseMode) return _productionBaseUrl;
     if (kIsWeb) return 'http://127.0.0.1:8080';
     if (defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:8080';
