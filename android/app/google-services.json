@@ -1,0 +1,254 @@
+{
+  "project_info": {
+    "project_number": "133100715006",
+    "project_id": "ussd-1-9aa3a",
+    "storage_bucket": "ussd-1-9aa3a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:133100715006:android:a6f70ed521a27448eadeaf",
+        "android_client_info": {
+          "package_name": "com.akagerainc.bdownloader"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "133100715006-o3pbcpdduj7iet869d9hn4qkofsfkv8c.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRqvjrvcDP0ckZHq2mbbgWtaMtLOojgc4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "133100715006-o3pbcpdduj7iet869d9hn4qkofsfkv8c.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "133100715006-1i6nknjou6312gc5ukahimucpdam68oi.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.akagerainc.bpay"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:133100715006:android:192d0e5ccbf4e19feadeaf",
+        "android_client_info": {
+          "package_name": "com.akagerainc.bpay"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "133100715006-o3pbcpdduj7iet869d9hn4qkofsfkv8c.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRqvjrvcDP0ckZHq2mbbgWtaMtLOojgc4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "133100715006-o3pbcpdduj7iet869d9hn4qkofsfkv8c.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "133100715006-1i6nknjou6312gc5ukahimucpdam68oi.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.akagerainc.bpay"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:133100715006:android:4aef1e94f973ef9ceadeaf",
+        "android_client_info": {
+          "package_name": "com.akagerainc.bstream"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "133100715006-1oo69r7r14bn9jb6u9tvdirj0010145p.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.akagerainc.bstream",
+            "certificate_hash": "26477eadf08927cd85c585fd58dfc693480f33d7"
+          }
+        },
+        {
+          "client_id": "133100715006-3e8fkc2f2jm467nm27vetst1pf4s24d1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.akagerainc.bstream",
+            "certificate_hash": "1b12992778c86bd7d54ea25b723440ae729cf077"
+          }
+        },
+        {
+          "client_id": "133100715006-bk25co4ikh62k877l69sa1bajsbccc0v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.akagerainc.bstream",
+            "certificate_hash": "2b98ea1cd34815c5e9386db81a629cdbcb8c773f"
+          }
+        },
+        {
+          "client_id": "133100715006-eua78ueg9oot9jkigj36ialepl69vkqb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.akagerainc.bstream",
+            "certificate_hash": "017b561987dd7e98ecea05fa2104e8ae9d7dddbd"
+          }
+        },
+        {
+          "client_id": "133100715006-o3pbcpdduj7iet869d9hn4qkofsfkv8c.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRqvjrvcDP0ckZHq2mbbgWtaMtLOojgc4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "133100715006-o3pbcpdduj7iet869d9hn4qkofsfkv8c.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "133100715006-1i6nknjou6312gc5ukahimucpdam68oi.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.akagerainc.bpay"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:133100715006:android:d1b508457932829feadeaf",
+        "android_client_info": {
+          "package_name": "com.akagerainc.prism"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "133100715006-0iq677eg8k2v6dore2i3d4ugiioorae7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.akagerainc.prism",
+            "certificate_hash": "5a9be865903c395f07555133455467760aff1931"
+          }
+        },
+        {
+          "client_id": "133100715006-os0ooj58odvkrs768ga6srffkdndbb8k.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.akagerainc.prism",
+            "certificate_hash": "4214ad84279912de8c4c0b587a7636f68e45bc83"
+          }
+        },
+        {
+          "client_id": "133100715006-s0tuuomvvevlhqv87dct1gnp7dm42af3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.akagerainc.prism",
+            "certificate_hash": "2da9d3a6bab8b87a090dd391aed24699e40afe65"
+          }
+        },
+        {
+          "client_id": "133100715006-tce59a48o29l8te00vfvlm1ppr8ggfdd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.akagerainc.prism",
+            "certificate_hash": "26c5205b197295ec4e46890635a68a2690ee1527"
+          }
+        },
+        {
+          "client_id": "133100715006-o3pbcpdduj7iet869d9hn4qkofsfkv8c.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRqvjrvcDP0ckZHq2mbbgWtaMtLOojgc4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "133100715006-o3pbcpdduj7iet869d9hn4qkofsfkv8c.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "133100715006-1i6nknjou6312gc5ukahimucpdam68oi.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.akagerainc.bpay"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:133100715006:android:29cebd8369021976eadeaf",
+        "android_client_info": {
+          "package_name": "com.example.bcall"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "133100715006-o3pbcpdduj7iet869d9hn4qkofsfkv8c.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRqvjrvcDP0ckZHq2mbbgWtaMtLOojgc4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "133100715006-o3pbcpdduj7iet869d9hn4qkofsfkv8c.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "133100715006-1i6nknjou6312gc5ukahimucpdam68oi.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.akagerainc.bpay"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
