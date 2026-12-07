@@ -14,6 +14,7 @@ import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -22,6 +23,7 @@ import android.os.SystemClock
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
@@ -44,6 +46,7 @@ class BCallUssdWorkerReceiver : BroadcastReceiver() {
 class BCallUssdWorkerService : Service() {
 
     companion object {
+        private const val TAG = "BCallUssdWorker"
         const val ACTION_SYNC_AND_PROCESS = "com.example.bcall.ACTION_SYNC_AND_PROCESS"
         const val EXTRA_BASE_URL = "base_url"
         const val EXTRA_AUTH_TOKEN = "auth_token"
@@ -402,19 +405,27 @@ class BCallUssdWorkerService : Service() {
 
     private fun fetchBatch(baseUrl: String, token: String, deviceId: String): JSONObject? {
         return try {
-            val conn = (URL("$baseUrl/v1/workers/batch?deviceId=$deviceId").openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 15_000
-                readTimeout = 15_000
-                setRequestProperty("Authorization", "Bearer $token")
-            }
+            val batchUrl = Uri.parse("$baseUrl/v1/workers/batch")
+                .buildUpon()
+                .appendQueryParameter("deviceId", deviceId)
+                .build()
+                .toString()
+            val conn = (URL(batchUrl).openConnection() as HttpURLConnection)
+                .apply {
+                    requestMethod = "GET"
+                    connectTimeout = 15_000
+                    readTimeout = 15_000
+                    setRequestProperty("Authorization", "Bearer $token")
+                }
             if (conn.responseCode in 200..299) {
                 val text = conn.inputStream.bufferedReader().use { it.readText() }
                 JSONObject(text)
             } else {
+                Log.w(TAG, "Batch request failed with HTTP ${conn.responseCode}.")
                 null
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.e(TAG, "Batch request failed.", error)
             null
         }
     }
@@ -430,8 +441,20 @@ class BCallUssdWorkerService : Service() {
                 setRequestProperty("Content-Type", "application/json")
             }
             conn.outputStream.use { it.write(jsonBody.toByteArray(Charsets.UTF_8)) }
-            conn.responseCode in 200..299
-        } catch (_: Exception) {
+            val responseCode = conn.responseCode
+            if (responseCode !in 200..299) {
+                Log.w(
+                    TAG,
+                    "Worker POST ${Uri.parse(url).lastPathSegment} failed with HTTP $responseCode.",
+                )
+            }
+            responseCode in 200..299
+        } catch (error: Exception) {
+            Log.e(
+                TAG,
+                "Worker POST ${Uri.parse(url).lastPathSegment} failed.",
+                error,
+            )
             false
         }
     }
