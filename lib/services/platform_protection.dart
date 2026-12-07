@@ -167,6 +167,12 @@ class BCallNotificationService {
     description: 'Quiet status notifications for BCall background updates.',
     importance: Importance.low,
   );
+  static const adminNotificationsChannel = AndroidNotificationChannel(
+    'admin_notifications',
+    'BCall notifications',
+    description: 'Important messages sent to your BCall account.',
+    importance: Importance.high,
+  );
 
   Future<void> initialize({
     Future<void> Function(String? payload)? onNotificationTap,
@@ -188,6 +194,7 @@ class BCallNotificationService {
         >();
     await androidPlugin?.createNotificationChannel(callerChannel);
     await androidPlugin?.createNotificationChannel(syncChannel);
+    await androidPlugin?.createNotificationChannel(adminNotificationsChannel);
   }
 
   Future<void> showCallerUpdate({
@@ -212,6 +219,32 @@ class BCallNotificationService {
         iOS: DarwinNotificationDetails(),
       ),
       payload: payload,
+    );
+  }
+
+  Future<void> showAdminNotification({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'admin_notifications',
+          'BCall notifications',
+          channelDescription: 'Important messages sent to your BCall account.',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: false,
+          presentSound: true,
+        ),
+      ),
     );
   }
 

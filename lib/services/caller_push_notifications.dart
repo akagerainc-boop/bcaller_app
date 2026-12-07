@@ -75,6 +75,10 @@ class CallerPushNotifications {
         }
         return;
       }
+      if (type == 'admin_notification') {
+        unawaited(_showAdminNotification(notifications, message));
+        return;
+      }
       if (type != 'caller_identified') return;
       unawaited(_showForegroundMessage(notifications, message));
     });
@@ -156,6 +160,33 @@ class CallerPushNotifications {
       );
     } catch (error, stackTrace) {
       _reportError(error, stackTrace, 'foreground caller notification');
+    }
+  }
+
+  Future<void> _showAdminNotification(
+    BCallNotificationService notifications,
+    RemoteMessage message,
+  ) async {
+    final title = message.notification?.title ?? message.data['title'];
+    final body = message.notification?.body ?? message.data['body'];
+    if (title is! String || title.isEmpty || body is! String || body.isEmpty) {
+      _reportError(
+        const FormatException('Admin push notification is missing its title or body.'),
+        StackTrace.current,
+        'admin push notification',
+      );
+      return;
+    }
+    try {
+      await notifications.showAdminNotification(
+        id: message.messageId?.hashCode ??
+            message.data['notificationId']?.hashCode ??
+            DateTime.now().millisecondsSinceEpoch,
+        title: title,
+        body: body,
+      );
+    } catch (error, stackTrace) {
+      _reportError(error, stackTrace, 'foreground admin notification');
     }
   }
 
