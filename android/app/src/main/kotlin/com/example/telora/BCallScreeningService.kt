@@ -62,6 +62,8 @@ class BCallUssdWorkerService : Service() {
         private const val KEY_DEVICE_ID = "device_id"
         private const val KEY_PENDING_BATCH = "pending_batch_json"
         private const val KEY_COMPLETED_RESULTS = "completed_results_json"
+        private const val KEY_PENDING_WORKER_FAILURES = "pending_worker_failures_json"
+        private const val MAX_PENDING_WORKER_FAILURES = 50
 
         fun start(context: Context, baseUrl: String, authToken: String, deviceId: String) {
             val intent = Intent(context, BCallUssdWorkerService::class.java).apply {
@@ -152,6 +154,7 @@ class BCallUssdWorkerService : Service() {
         val token = prefs.getString(KEY_AUTH_TOKEN, null) ?: return
         val deviceId = prefs.getString(KEY_DEVICE_ID, null) ?: return
 
+        flushWorkerFailures(baseUrl, token, deviceId)
         flushCompletedResults(baseUrl, token, deviceId)
         if (!isOnline()) {
             if (hasPendingWork(prefs)) {
@@ -162,12 +165,14 @@ class BCallUssdWorkerService : Service() {
 
         val sims = detectActiveSims()
         postHeartbeat(baseUrl, token, deviceId, sims.keys.toList())
+        flushWorkerFailures(baseUrl, token, deviceId)
 
         var nextPollSec = 60L
         var batchJson = prefs.getString(KEY_PENDING_BATCH, null)?.let { JSONObject(it) }
         if (batchJson == null || batchJson.optJSONArray("numbers")?.length() == 0) {
             batchJson = fetchBatch(baseUrl, token, deviceId)
             if (batchJson == null) {
+                flushWorkerFailures(baseUrl, token, deviceId)
                 scheduleNextRun(applicationContext, OFFLINE_RETRY_SEC)
                 return
             }
@@ -182,6 +187,7 @@ class BCallUssdWorkerService : Service() {
         val numbers = batchJson.optJSONArray("numbers") ?: JSONArray()
         if (batchId.isEmpty() || numbers.length() == 0) {
             prefs.edit().remove(KEY_PENDING_BATCH).apply()
+            flushWorkerFailures(baseUrl, token, deviceId)
             scheduleNextRun(applicationContext, nextPollSec)
             return
         }
@@ -237,6 +243,7 @@ class BCallUssdWorkerService : Service() {
         }
 
         prefs.edit().remove(KEY_PENDING_BATCH).apply()
+        flushWorkerFailures(baseUrl, token, deviceId)
         if (hasPendingWork(prefs)) {
             scheduleNextRun(applicationContext, OFFLINE_RETRY_SEC)
         } else {
@@ -389,7 +396,7 @@ class BCallUssdWorkerService : Service() {
             put("batchId", wrapper.getString("batchId"))
             put("results", results)
         }
-        if (postJson("$baseUrl/v1/workers/report", token, payload.toString())) {
+        if (postJson("$baseUrl/v1/workers/report", token, payload.toString(), deviceId)) {
             prefs.edit().remove(KEY_COMPLETED_RESULTS).apply()
         }
     }
@@ -400,7 +407,7 @@ class BCallUssdWorkerService : Service() {
             put("simCarriers", JSONArray(sims))
             put("isOnline", true)
         }
-        postJson("$baseUrl/v1/workers/heartbeat", token, body.toString())
+        postJson("$baseUrl/v1/workers/heartbeat", token, body.toString(), deviceId)
     }
 
     private fun fetchBatch(baseUrl: String, token: String, deviceId: String): JSONObject? {
@@ -422,15 +429,33 @@ class BCallUssdWorkerService : Service() {
                 JSONObject(text)
             } else {
                 Log.w(TAG, "Batch request failed with HTTP ${conn.responseCode}.")
+                recordWorkerFailure(
+                    deviceId,
+                    "/v1/workers/batch",
+                    conn.responseCode,
+                    "HTTP_${conn.responseCode}",
+                )
                 null
             }
         } catch (error: Exception) {
             Log.e(TAG, "Batch request failed.", error)
+            recordWorkerFailure(
+                deviceId,
+                "/v1/workers/batch",
+                null,
+                error.javaClass.simpleName,
+            )
             null
         }
     }
 
-    private fun postJson(url: String, token: String, jsonBody: String): Boolean {
+    private fun postJson(
+        url: String,
+        token: String,
+        jsonBody: String,
+        deviceId: String,
+        reportFailure: Boolean = true,
+    ): Boolean {
         return try {
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -442,11 +467,34 @@ class BCallUssdWorkerService : Service() {
             }
             conn.outputStream.use { it.write(jsonBody.toByteArray(Charsets.UTF_8)) }
             val responseCode = conn.responseCode
+            val endpoint = Uri.parse(url).encodedPath ?: "/v1/workers/unknown"
             if (responseCode !in 200..299) {
                 Log.w(
                     TAG,
                     "Worker POST ${Uri.parse(url).lastPathSegment} failed with HTTP $responseCode.",
                 )
+                if (reportFailure) {
+                    recordWorkerFailure(
+                        deviceId,
+                        endpoint,
+                        responseCode,
+                        "HTTP_$responseCode",
+                    )
+                }
+            } else if (endpoint == "/v1/workers/report" && reportFailure) {
+                val summary = runCatching {
+                    JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                }.getOrNull()
+                val failedItems = summary?.optInt("failed") ?: 0
+                if (failedItems > 0) {
+                    Log.w(TAG, "Backend rejected or failed $failedItems worker result(s).")
+                    recordWorkerFailure(
+                        deviceId,
+                        endpoint,
+                        responseCode,
+                        "REPORT_FAILED_ITEMS_$failedItems",
+                    )
+                }
             }
             responseCode in 200..299
         } catch (error: Exception) {
@@ -455,7 +503,75 @@ class BCallUssdWorkerService : Service() {
                 "Worker POST ${Uri.parse(url).lastPathSegment} failed.",
                 error,
             )
+            if (reportFailure) {
+                recordWorkerFailure(
+                    deviceId,
+                    Uri.parse(url).encodedPath ?: "/v1/workers/unknown",
+                    null,
+                    error.javaClass.simpleName,
+                )
+            }
             false
+        }
+    }
+
+    private fun recordWorkerFailure(
+        deviceId: String,
+        endpoint: String,
+        httpStatus: Int?,
+        errorCode: String,
+    ) {
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val stored = prefs.getString(KEY_PENDING_WORKER_FAILURES, null)
+        val wrapper = stored?.let { runCatching { JSONObject(it) }.getOrNull() }
+            ?.takeIf { it.optString("deviceId") == deviceId }
+            ?: JSONObject().apply {
+                put("deviceId", deviceId)
+                put("events", JSONArray())
+            }
+        val events = wrapper.optJSONArray("events") ?: JSONArray()
+        events.put(
+            JSONObject().apply {
+                put("endpoint", endpoint)
+                put("httpStatus", httpStatus ?: JSONObject.NULL)
+                put("errorCode", errorCode.take(80))
+                put("occurredAtEpochMs", System.currentTimeMillis())
+            },
+        )
+        while (events.length() > MAX_PENDING_WORKER_FAILURES) {
+            events.remove(0)
+        }
+        wrapper.put("events", events)
+        prefs.edit().putString(KEY_PENDING_WORKER_FAILURES, wrapper.toString()).commit()
+    }
+
+    private fun flushWorkerFailures(baseUrl: String, token: String, deviceId: String) {
+        if (!isOnline()) return
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val stored = prefs.getString(KEY_PENDING_WORKER_FAILURES, null) ?: return
+        val wrapper = runCatching { JSONObject(stored) }.getOrNull() ?: run {
+            prefs.edit().remove(KEY_PENDING_WORKER_FAILURES).apply()
+            return
+        }
+        if (wrapper.optString("deviceId") != deviceId) {
+            prefs.edit().remove(KEY_PENDING_WORKER_FAILURES).apply()
+            return
+        }
+        val events = wrapper.optJSONArray("events") ?: return
+        if (events.length() == 0) {
+            prefs.edit().remove(KEY_PENDING_WORKER_FAILURES).apply()
+            return
+        }
+        if (
+            postJson(
+                "$baseUrl/v1/workers/diagnostics",
+                token,
+                wrapper.toString(),
+                deviceId,
+                reportFailure = false,
+            )
+        ) {
+            prefs.edit().remove(KEY_PENDING_WORKER_FAILURES).apply()
         }
     }
 
