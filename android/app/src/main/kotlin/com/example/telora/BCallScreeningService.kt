@@ -31,7 +31,6 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
-import java.util.regex.Pattern
 
 class BCallUssdWorkerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
@@ -628,46 +627,55 @@ class BCallUssdWorkerService : Service() {
     }
 
     private object NameScanner {
+        private val TRIGGER_BEFORE_COMMA = Regex(
+            pattern = """(?is)\b(?:to|kuri)\s+((?:(?!\b(?:to|kuri)\b)[^,\r\n])+?)\s*,""",
+        )
+        private val NAME_WORD = Regex("""[\p{L}'-]+""")
+
         fun extractFullName(rawResponse: String): String? {
             val cleaned = rawResponse.replace("\r", "\n").trim()
             if (cleaned.isEmpty()) return null
 
-            val labeled = Pattern.compile(
-                "(?im)(?:account\\s*name|name|holder)\\s*[:\\-]\\s*([A-Za-zÀ-ÿ'\\- ]{2,80})"
-            ).matcher(cleaned)
-            if (labeled.find()) {
-                val candidate = labeled.group(1)?.trim()
-                if (!candidate.isNullOrBlank()) return normalizeName(candidate)
-            }
+            val candidate = TRIGGER_BEFORE_COMMA
+                .findAll(cleaned)
+                .lastOrNull()
+                ?.groupValues
+                ?.getOrNull(1)
+                ?.trim()
+                ?: return null
 
-            val lines = cleaned.lines()
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .filterNot { line ->
-                    line.startsWith("*") ||
-                        line.endsWith("#") ||
-                        line.matches(Regex("^[0-9+\\s\\-()]+$")) ||
-                        line.contains("invalid", ignoreCase = true) ||
-                        line.contains("failed", ignoreCase = true) ||
-                        line.contains("error", ignoreCase = true) ||
-                        line.contains("reply", ignoreCase = true) ||
-                        line.contains("enter", ignoreCase = true)
-                }
-
-            for (line in lines) {
-                val stripped = line.replace(Regex("^[0-9]+[.)\\-]\\s*"), "").trim()
-                if (stripped.matches(Regex("^[A-Za-zÀ-ÿ'\\-]{2,}(?:\\s+[A-Za-zÀ-ÿ'\\-]{2,}){1,4}$"))) {
-                    return normalizeName(stripped)
-                }
-            }
-            return null
+            return extractFirstAndLastName(candidate)
         }
 
-        private fun normalizeName(name: String): String =
-            name.split(Regex("\\s+"))
+        fun extractFirstAndLastName(rawSegment: String): String? {
+            val normalizedSegment = normalizeText(rawSegment)
+            if (normalizedSegment.isEmpty()) return null
+
+            val tokens = normalizedSegment
+                .split(" ")
+                .map { token -> token.trim(',', '.', ';', ':', '!', '?', '"', '(', ')') }
+                .filter { token -> token.isNotEmpty() && token.length >= 2 && token.matches(NAME_WORD) }
+
+            if (tokens.isEmpty()) return null
+
+            val firstName = tokens.first()
+            val lastName = if (tokens.size >= 2) tokens.last() else null
+            return if (lastName != null && !lastName.equals(firstName, ignoreCase = true)) {
+                "$firstName $lastName"
+            } else {
+                firstName
+            }
+        }
+
+        private fun normalizeText(text: String): String =
+            text.replace(Regex("\\s+"), " ")
+                .trim()
+                .split(" ")
                 .filter { it.isNotBlank() }
                 .joinToString(" ") { part ->
-                    part.lowercase().replaceFirstChar { it.titlecase() }
+                    part.lowercase().replaceFirstChar { ch ->
+                        if (ch.isLowerCase()) ch.titlecase() else ch.toString()
+                    }
                 }
     }
 }
